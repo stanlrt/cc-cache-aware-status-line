@@ -10,7 +10,7 @@ const fsp = fs.promises;
 const c = (code, s) => `\x1b[${code}m${s}\x1b[0m`;
 const sep = c(90, '|');
 
-const VERSION = '1.11.0';
+const VERSION = '1.12.0';
 
 // Parse an auto-compact WINDOW value into a token count. Handles the forms the
 // `/autocompact` command / `autoCompactWindow` setting accept: a number, a plain
@@ -355,8 +355,23 @@ process.stdin.on('end', async () => {
     })
     .catch(() => ({ advisorModel: '', autoCompactWindow: undefined }));
 
-  const cavemanPromise = fsp.readFile(path.join(claudeDir, '.caveman-active'), 'utf8')
-    .then(t => t.trim()).catch(() => '');
+  // Caveman 5.x keeps one mode per session in .caveman-sessions/<id>.mode and
+  // a machine-wide .caveman-active as fallback. Read this session's first so
+  // each window shows its own mode. Same id rule as caveman's own status line.
+  const cavemanFlags = [];
+  if (/^[A-Za-z0-9_-]{1,128}$/.test(json.session_id || '')) {
+    cavemanFlags.push(path.join(claudeDir, '.caveman-sessions', `${json.session_id}.mode`));
+  }
+  cavemanFlags.push(path.join(claudeDir, '.caveman-active'));
+  const cavemanPromise = (async () => {
+    for (const f of cavemanFlags) {
+      try {
+        if ((await fsp.lstat(f)).isSymbolicLink()) return '';
+        return (await fsp.readFile(f, 'utf8')).slice(0, 64).trim().toLowerCase();
+      } catch {}
+    }
+    return '';
+  })();
 
   const forcedModePromise = fsp.readFile(path.join(claudeDir, '.statusline-mode'), 'utf8')
     .then(t => t.trim()).catch(() => '');
@@ -509,10 +524,16 @@ process.stdin.on('end', async () => {
     }
   }
 
-  let cavemanHeads = 0;
-  if (cavemanMode === 'lite' || cavemanMode === 'wenyan-lite') cavemanHeads = 1;
-  else if (cavemanMode === 'full' || cavemanMode === 'wenyan' || cavemanMode === 'wenyan-full') cavemanHeads = 2;
-  else if (cavemanMode === 'ultra' || cavemanMode === 'wenyan-ultra') cavemanHeads = 3;
+  // Heads show intensity (1 lite, 2 full, 3 ultra); a scroll marks classical
+  // Chinese. Caveman 5.x ids: caveman = full, ultracave = ultra, megacave =
+  // wenyan-full. Pre-5.x names keep their old head count.
+  const CAVEMAN_BADGES = {
+    lite: '🗿', full: '🗿🗿', caveman: '🗿🗿',
+    ultra: '🗿🗿🗿', ultracave: '🗿🗿🗿',
+    'wenyan-lite': '🗿📜', wenyan: '🗿🗿📜', 'wenyan-full': '🗿🗿📜', megacave: '🗿🗿📜',
+    'wenyan-ultra': '🗿🗿🗿📜',
+  };
+  const cavemanBadge = Object.prototype.hasOwnProperty.call(CAVEMAN_BADGES, cavemanMode) ? CAVEMAN_BADGES[cavemanMode] : '';
 
   const threshRaw = process.env.COMPACT_STATUS_LINE_THRESHOLD;
   const thresh = threshRaw !== undefined ? parseInt(threshRaw, 10) : 140;
@@ -522,7 +543,7 @@ process.stdin.on('end', async () => {
                 : cols < thresh;
 
   const parts = [];
-  if (cavemanHeads > 0) parts.push('🗿'.repeat(cavemanHeads));
+  if (cavemanBadge) parts.push(cavemanBadge);
 
   if (compact) {
     const abbrev = (name) => {

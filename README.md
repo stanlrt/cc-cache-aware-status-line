@@ -84,7 +84,7 @@ Then run `/statusline-setup` and Claude will handle the rest.
 
 | Symbol              | Meaning                                                                                                           |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `🗿` / `🗿🗿` / `🗿🗿🗿`  | Caveman mode intensity: lite / full / ultra (requires [caveman plugin](https://github.com/JuliusBrussee/caveman), optional but recommended) |
+| `🗿🗿` / `🗿🗿🗿` / `🗿🗿📜`  | Caveman mode, read per session: caveman / ultracave / megacave (pre-5.x: `🗿` lite, `🗿🗿` full, `🗿🗿🗿` ultra; `📜` marks wenyan) (requires [caveman plugin](https://github.com/JuliusBrussee/caveman), optional but recommended) |
 | `Claude Sonnet 4.6` | Current model                                                                                                     |
 | `▸ opus`            | Advisor model (if configured via `/advisor`)                                                 |
 | `████████░░ 78%`    | Context window usage bar, see below                                                                              |
