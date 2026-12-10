@@ -11,10 +11,10 @@ Gemini (Medium) │ ████████░░ ctx 78% │ hit:87% │ fresh
 Requires Node.js 18+, Git for the GitHub install and worktree indicators, and an Antigravity CLI with custom status-line support. Tested with the `agy` 1.5.28 installer and status-line payload contract.
 
 ```sh
-npx --yes --package git+https://github.com/stanlrt/simple-agy-status-line.git simple-agy-status-line
+npx -y github:stanlrt/cache-aware-status-line --agent agy
 ```
 
-Restart `agy`. The installer copies a local renderer beside `~/.gemini/antigravity-cli/settings.json`, configures `statusLine.command`, and backs up the old settings when they change. Running the installer again applies updates or changes the layout.
+Restart `agy`. For the installer flags below, run `node adapters/agy/install.cjs` from the repository root. The installer copies a local renderer beside `~/.gemini/antigravity-cli/settings.json`, configures `statusLine.command`, and backs up the old settings when they change. Running the installer again applies updates or changes the layout.
 
 - `--compact` always shows the compact layout. By default, the footer switches to compact when the full line exceeds the reported terminal width.
 - `--full` keeps the full layout at narrow widths. Write `compact` or `full` to `.statusline-mode` beside the installed renderer to override the layout on refresh.
@@ -22,7 +22,7 @@ Restart `agy`. The installer copies a local renderer beside `~/.gemini/antigravi
 - `--dry-run` prints the planned `statusLine` entry without writing it.
 - `--config <path>` points the installer at another settings file.
 
-From a checkout, run `node install.cjs` to install or `npm test` to test. Use `/statusline disable` in Antigravity to return to the built-in footer.
+From the repository root, run `node install.cjs --agent agy` to install or `npm test` to test. Use `/statusline disable` in Antigravity to return to the built-in footer.
 
 ## Fields
 

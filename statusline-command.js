@@ -10,7 +10,7 @@ const fsp = fs.promises;
 const c = (code, s) => `\x1b[${code}m${s}\x1b[0m`;
 const sep = c(90, '|');
 
-const VERSION = '1.11.0';
+const VERSION = '1.11.1';
 
 // Parse an auto-compact WINDOW value into a token count. Handles the forms the
 // `/autocompact` command / `autoCompactWindow` setting accept: a number, a plain
@@ -29,7 +29,7 @@ function parseWindowTokens(v) {
   return n > 0 ? Math.round(n) : 0;
 }
 const FIVEH_CACHE_TTL_MS = 60 * 1000;
-const RAW_URL = 'https://raw.githubusercontent.com/stanlrt/simple-claude-code-status-line/main/statusline-command.js';
+const RAW_URL = 'https://raw.githubusercontent.com/stanlrt/cache-aware-status-line/main/statusline-command.js';
 const AUTO_UPDATE_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const HOOK_TAG = 'simple-claude-code-status-line:auto-update';
 
@@ -116,7 +116,7 @@ description: Toggle compact mode for the status line
 allowed-tools: Bash
 ---
 
-!\`f="$HOME/.claude/.statusline-mode"; cur=$(cat "$f" 2>/dev/null); if [ "$cur" = "compact" ]; then echo "full" > "$f"; echo "compact mode: OFF (forced full)"; else echo "compact" > "$f"; echo "compact mode: ON (forced compact)"; fi\`
+!\`f="\${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.statusline-mode"; cur=$(cat "$f" 2>/dev/null); if [ "$cur" = "compact" ]; then echo "full" > "$f"; echo "compact mode: OFF (forced full)"; else echo "compact" > "$f"; echo "compact mode: ON (forced compact)"; fi\`
 
 Report the new compact mode state to the user in one short sentence.
 `;
@@ -126,7 +126,7 @@ description: Update the status line to the latest version from GitHub
 allowed-tools: Bash
 ---
 
-!\`node "$HOME/.claude/simple-claude-code-status-line.js" update\`
+!\`node "\${CLAUDE_CONFIG_DIR:-$HOME/.claude}/simple-claude-code-status-line.js" update\`
 
 Report the new installed version (look for the "Updated ... (X → Y)" line in the output) and remind the user to restart Claude Code.
 `;
@@ -138,55 +138,71 @@ function runInstall() {
   const commandsDir = path.join(claudeDir, 'commands');
   const compactCmdPath = path.join(commandsDir, 'status-line-compact.md');
   const scriptDest = path.join(claudeDir, 'simple-claude-code-status-line.js');
-  const cmd = `node "${scriptDest}"`;
+  const quote = value => {
+    if (process.platform !== 'win32') return "'" + value.replace(/'/g, "'\\''") + "'";
+    if (/["%!\r\n]/.test(value)) throw new Error('Node and renderer paths must be usable by cmd.exe.');
+    return '"' + value + '"';
+  };
+  const write = (file, contents) => {
+    if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === contents) return;
+    const temp = file + '.tmp.' + require('crypto').randomBytes(8).toString('hex');
+    try {
+      fs.writeFileSync(temp, contents, { flag: 'wx', mode: 0o600 });
+      fs.renameSync(temp, file);
+    } finally {
+      if (fs.existsSync(temp)) fs.unlinkSync(temp);
+    }
+  };
 
   try {
-    if (!fs.existsSync(claudeDir)) fs.mkdirSync(claudeDir, { recursive: true });
-
-    // Copy this script to a stable location so the status line doesn't run npx on every render
-    fs.copyFileSync(__filename, scriptDest);
-    console.log(c(32, '✓') + ` Copied renderer to ${scriptDest}`);
-
-    let settings = {};
-    if (fs.existsSync(settingsPath)) {
-      try { settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8')); } catch {
-        const backup = settingsPath + '.bak.' + Date.now();
-        fs.copyFileSync(settingsPath, backup);
-        console.error(c(33, `Existing settings.json was invalid JSON. Backed up to ${backup}`));
-        settings = {};
-      }
+    const invocation = [quote(process.execPath), quote(scriptDest)].join(' ');
+    const command = suffix => process.platform === 'win32' ? '"' + invocation + suffix + '"' : invocation + suffix;
+    const config = fs.existsSync(settingsPath) ? fs.realpathSync(settingsPath) : settingsPath;
+    const original = fs.existsSync(config) ? fs.readFileSync(config, 'utf8') : null;
+    const settings = original === null ? {} : JSON.parse(original.replace(/^\uFEFF/, ''));
+    if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+      throw new Error('Expected a JSON settings object in ' + settingsPath);
     }
+    const before = JSON.stringify(settings);
     const prev = settings.statusLine;
-    settings.statusLine = { type: 'command', command: cmd };
+    settings.statusLine = { ...(prev && typeof prev === 'object' && !Array.isArray(prev) ? prev : {}),
+      type: 'command', command: command('') };
 
-    // SessionStart hook: detached background auto-update, throttled to once per 7 days
-    const hookCmd = `node "${scriptDest}" auto-update`;
+    // Preserve all unrelated SessionStart hooks.
     settings.hooks = settings.hooks || {};
     const sessionHooks = Array.isArray(settings.hooks.SessionStart) ? settings.hooks.SessionStart : [];
-    // Remove any prior copies of our hook (match by command substring)
-    const filtered = sessionHooks
-      .map(group => {
-        if (!group || !Array.isArray(group.hooks)) return group;
-        return { ...group, hooks: group.hooks.filter(h => !(h && typeof h.command === 'string' && h.command.includes('simple-claude-code-status-line') && h.command.includes('auto-update'))) };
-      })
-      .filter(group => group && Array.isArray(group.hooks) && group.hooks.length > 0);
-    filtered.push({ hooks: [{ type: 'command', command: hookCmd }] });
+    const filtered = sessionHooks.flatMap(group => {
+      if (!group || !Array.isArray(group.hooks)) return [group];
+      const hooks = group.hooks.filter(hook => !(typeof hook?.command === 'string' &&
+        hook.command.includes('simple-claude-code-status-line') && hook.command.includes('auto-update')));
+      return hooks.length ? [{ ...group, hooks }] : [];
+    });
+    filtered.push({ hooks: [{ type: 'command', command: command(' auto-update') }] });
     settings.hooks.SessionStart = filtered;
 
-    fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
-    console.log(c(32, '✓') + ` Set statusLine in ${settingsPath}`);
-    if (prev && (prev.command !== cmd || prev.type !== 'command')) {
-      console.log(c(90, `  (replaced previous: ${JSON.stringify(prev)})`));
+    fs.mkdirSync(claudeDir, { recursive: true });
+    const lock = config + '.cache-aware-status-line.lock';
+    const lockFd = fs.openSync(lock, 'wx', 0o600);
+    try {
+      const current = fs.existsSync(config) ? fs.readFileSync(config, 'utf8') : null;
+      if (current !== original) throw new Error('Settings changed during installation. Run the installer again.');
+      write(scriptDest, fs.readFileSync(__filename, 'utf8'));
+      fs.mkdirSync(commandsDir, { recursive: true });
+      write(compactCmdPath, COMPACT_COMMAND_MD);
+      write(path.join(commandsDir, 'update-status-line.md'), UPDATE_COMMAND_MD);
+      if (before !== JSON.stringify(settings)) {
+        if (original !== null) {
+          const backup = config + '.bak.' + require('crypto').randomBytes(8).toString('hex');
+          fs.writeFileSync(backup, original, { flag: 'wx', mode: 0o600 });
+          console.log(c(32, '✓') + ` Backed up ${backup}`);
+        }
+        write(config, JSON.stringify(settings, null, 2) + '\n');
+      }
+    } finally {
+      fs.closeSync(lockFd);
+      fs.unlinkSync(lock);
     }
-    console.log(c(32, '✓') + ` Wired SessionStart hook for weekly auto-update`);
-
-    if (!fs.existsSync(commandsDir)) fs.mkdirSync(commandsDir, { recursive: true });
-    fs.writeFileSync(compactCmdPath, COMPACT_COMMAND_MD);
-    console.log(c(32, '✓') + ` Installed /status-line-compact slash command into ${compactCmdPath}`);
-    const updateCmdPath = path.join(commandsDir, 'update-status-line.md');
-    fs.writeFileSync(updateCmdPath, UPDATE_COMMAND_MD);
-    console.log(c(32, '✓') + ` Installed /update-status-line slash command into ${updateCmdPath}`);
-
+    console.log(c(32, '✓') + ` Installed the Claude status line in ${settingsPath}`);
     console.log(c(36, `  Version: ${VERSION}`));
 
     console.log(c(90, '  Restart Claude Code to see it.'));
@@ -509,10 +525,11 @@ process.stdin.on('end', async () => {
     }
   }
 
+  const cavemanLevel = cavemanMode.toLowerCase().replace(/^(?:caveman|wenyan)-/, '');
   let cavemanHeads = 0;
-  if (cavemanMode === 'lite' || cavemanMode === 'wenyan-lite') cavemanHeads = 1;
-  else if (cavemanMode === 'full' || cavemanMode === 'wenyan' || cavemanMode === 'wenyan-full') cavemanHeads = 2;
-  else if (cavemanMode === 'ultra' || cavemanMode === 'wenyan-ultra') cavemanHeads = 3;
+  if (cavemanLevel === 'lite') cavemanHeads = 1;
+  else if (cavemanLevel === 'full' || cavemanLevel === 'caveman' || cavemanLevel === 'wenyan') cavemanHeads = 2;
+  else if (cavemanLevel === 'ultra') cavemanHeads = 3;
 
   const threshRaw = process.env.COMPACT_STATUS_LINE_THRESHOLD;
   const thresh = threshRaw !== undefined ? parseInt(threshRaw, 10) : 140;

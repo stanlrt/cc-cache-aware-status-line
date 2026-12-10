@@ -9,7 +9,7 @@
       "name": "simple-claude-code-status-line",
       "source": {
         "source": "github",
-        "repo": "stanlrt/simple-claude-code-status-line"
+        "repo": "stanlrt/cache-aware-status-line"
       },
       "description": "Rich Claude Code status line with cache metrics, git info, cost tracking, and context window usage."
     }

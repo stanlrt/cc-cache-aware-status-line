@@ -12,14 +12,14 @@ gpt-5.3-codex high  ████████░░ 78% ctx  thread hit 87%  fres
 Requires Node.js 14.17 or newer. The rich footer uses the experimental custom status line verified with Codex CLI 0.175.0. The GitHub install uses Git, and the footer uses Git to show worktree status.
 
 ```sh
-npx --yes --package git+https://github.com/stanlrt/simple-codex-status-line.git simple-codex-status-line --rich
+npx -y github:stanlrt/cache-aware-status-line --agent codex
 ```
 
-From a local checkout, run `npm ci` and then `node statusline-install.js --rich`.
+From the repository root, run `npm ci` and then `node install.cjs --agent codex`.
 
 Restart Codex. The installer enables the custom status line, registers the local MCP provider, and selects it. If you have another footer selected, open `/statusline` and choose **Cache-aware Codex status line**. With a remote app server, install on the app-server host.
 
-Run again with `--rich --compact` for the shorter footer. Add `--title` to configure the terminal title. Use `--dry-run` to preview the TOML or `--config <path>` to target a different file. Existing configs are backed up when they change. To install from a locally packed npm tarball, run `npm pack` and then `npx --yes --package ./simple-codex-status-line-0.1.0.tgz simple-codex-status-line --rich`.
+From this adapter directory, run `node statusline-install.js --rich --compact` for the shorter footer. Add `--title` to configure the terminal title. Use `--dry-run` to preview the TOML or `--config <path>` to target a different file. Existing configs are backed up when they change.
 
 ## What the footer shows
 

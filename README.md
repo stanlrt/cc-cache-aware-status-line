@@ -1,8 +1,31 @@
-# Cache-Aware CC Status Line
+# Cache-Aware Status Line
 
-A rich status line for [Claude Code](https://claude.ai/code) showing the usual (Git, costs, models...) but also cache metrics and compaction+context usage. 
+One installer for Claude Code, Codex CLI, and Google Antigravity CLI (`agy`). The footers show cache usage, context, Git, cost, and quota as reported by each host.
 
-Why does it matter? Because **cached tokens count 90% less** towards your usage limit/API costs.
+## Install or update
+
+With Node.js 18.3+ and Git on your PATH, run:
+
+```sh
+npx -y github:stanlrt/cache-aware-status-line
+```
+
+With npm 12+, add `--allow-git=root` before `-y`.
+
+The installer detects `claude`, `codex`, and `agy` on PATH or by an existing settings file, and configures every match. Run that same command to migrate an older install or get updates. Restart the affected CLIs. For a CLI attached to a remote app server, run the installer on that host.
+
+- Preview the targets with `npx -y github:stanlrt/cache-aware-status-line --dry-run`.
+- Select a target with `--agent claude`, `--agent codex`, or `--agent agy`. Repeat the flag to select multiple targets, or pass `--agent all` for all three.
+- The installer honors `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. To point the installer at another AGY settings file, set `AGY_STATUSLINE_SETTINGS` to its path.
+- From a checkout, run `npm ci` and then `node install.cjs`. Run `npm test` to verify the adapters.
+
+| CLI | Where to find details |
+| --- | --- |
+| Claude Code | [Claude features](#claude-code) |
+| Codex CLI | [Codex adapter](adapters/codex/README.md) |
+| Google Antigravity CLI | [AGY adapter](adapters/agy/README.md) |
+
+## Claude Code
 
 ## Preview
 
@@ -24,59 +47,14 @@ Why does it matter? Because **cached tokens count 90% less** towards your usage 
   <img width="1503" height="131" alt="image" src="https://github.com/user-attachments/assets/6f99d77e-d186-4aa5-a7ca-e8f39d367731" />
 
 
-## Installation
+## Claude plugin
 
-### Prerequs
-
-- [Claude Code](https://claude.ai/code)
-- Node.js on PATH
-
-### Option A — npm (recommended)
-
-```
-npx -y simple-claude-code-status-line
-```
-
-That's it. The command writes the `statusLine` entry into `~/.claude/settings.json` for you. Restart Claude Code to see it.
-
-> Run again any time to repair/reset the entry. Existing settings are preserved.
->
-> If detection fails on your shell, force install mode explicitly: `npx -y simple-claude-code-status-line init`
-
-<details>
-
-<summary>Other options</summary>
-
-### Option B — Claude Code plugin
-
-```
-/plugin marketplace add https://github.com/stanlrt/simple-claude-code-status-line.git
+```text
+/plugin marketplace add https://github.com/stanlrt/cache-aware-status-line.git
 /plugin install simple-claude-code-status-line@simple-claude-code-status-line
 ```
 
-Then run `/statusline-setup` and Claude will handle the rest.
-
-> [!NOTE]
-> Plugin install uses `git clone`. If your global git config rewrites HTTPS to SSH (`url.<x>.insteadOf` rule), the clone will fail with a host key error. Use Option A or Option C.
-
-### Option C — Manual
-
-1. Copy `statusline-command.js` to `~/.claude/statusline-command.js`
-
-2. Add to `~/.claude/settings.json`:
-
-   ```json
-   {
-     "statusLine": {
-       "type": "command",
-       "command": "node /absolute/path/to/.claude/statusline-command.js"
-     }
-   }
-   ```
-
-  > [!IMPORTANT]
-  >  Use the absolute path. The `~` shorthand is not expanded in the command value.
-</details>
+Run `/statusline-setup` to install the Claude footer from the plugin. In an existing installation, `/update-status-line` refreshes the Claude renderer. Use the unified command above to update all three CLIs.
 
 ## Normal mode
 

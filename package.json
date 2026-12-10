@@ -1,29 +1,42 @@
 {
-  "name": "simple-claude-code-status-line",
-  "version": "1.11.0",
-  "description": "Rich status line for Claude Code with cache metrics, context window usage, git status, cost tracking, and current directory.",
+  "name": "cache-aware-status-line",
+  "version": "2.0.0",
+  "description": "Cache-aware status lines for Claude Code, Codex CLI, and Google Antigravity CLI.",
   "bin": {
+    "cache-aware-status-line": "install.cjs",
     "simple-claude-code-status-line": "statusline-command.js"
   },
   "files": [
+    "install.cjs",
     "statusline-command.js",
-    "README.md",
-    "LICENSE"
+    "adapters/codex/statusline-install.js",
+    "adapters/codex/statusline-provider.cjs",
+    "adapters/agy/install.cjs",
+    "adapters/agy/statusline.cjs",
+    "adapters/codex/README.md",
+    "adapters/agy/README.md"
   ],
   "keywords": [
     "claude-code",
-    "statusline",
-    "claude",
-    "cli"
+    "codex",
+    "antigravity",
+    "agy",
+    "statusline"
   ],
   "author": "stanlrt",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/stanlrt/simple-claude-code-status-line.git"
+    "url": "git+https://github.com/stanlrt/cache-aware-status-line.git"
   },
-  "homepage": "https://github.com/stanlrt/simple-claude-code-status-line",
+  "homepage": "https://github.com/stanlrt/cache-aware-status-line",
   "engines": {
-    "node": ">=14"
+    "node": ">=18.3"
+  },
+  "dependencies": {
+    "toml-eslint-parser": "0.10.1"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.cjs adapters/agy/test.cjs"
   }
 }

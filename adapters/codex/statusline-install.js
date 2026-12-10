@@ -65,6 +65,7 @@ function parseArgs(argv) {
     title: false,
     dryRun: false,
     print: false,
+    preserveLayout: false,
     configPath: '',
   };
 
@@ -77,6 +78,7 @@ function parseArgs(argv) {
     else if (arg === '--title') args.title = true;
     else if (arg === '--dry-run') args.dryRun = true;
     else if (arg === '--print') args.print = true;
+    else if (arg === '--preserve-layout') args.preserveLayout = true;
     else if (arg === '--config') {
       args.configPath = argv[++i];
       if (!args.configPath || args.configPath.startsWith('--')) throw new Error('--config requires a path.');
@@ -188,7 +190,7 @@ function writeAtomically(file, content, mode) {
 }
 
 function install(configPath, args, statusItems) {
-  const { parseTOML } = require('toml-eslint-parser');
+  const { parseTOML, getStaticTOMLValue } = require('toml-eslint-parser');
   const original = readFile(configPath);
   let updated = original ?? '';
   try {
@@ -199,6 +201,12 @@ function install(configPath, args, statusItems) {
       '$1' + (updated.includes('\r\n') ? '\r\n' : '\n') + '$2');
     parseTOML(updated);
   }
+
+  const current = getStaticTOMLValue(parseTOML(updated));
+  const existingArgs = current.mcp_servers?.[SERVER]?.args;
+  const compact = args.compact || (args.preserveLayout && Array.isArray(existingArgs) &&
+    existingArgs.includes('--compact'));
+  if (compact && !args.limits) statusItems = COMPACT_STATUS;
 
   const set = (section, key, value) => {
     updated = setTomlValue(updated, section, key, value, parseTOML);
@@ -213,12 +221,11 @@ function install(configPath, args, statusItems) {
     set(['features'], 'tui_extensions_statusline', 'true');
     const server = ['mcp_servers', SERVER];
     set(server, 'command', JSON.stringify(process.execPath));
-    set(server, 'args', tomlArray(args.compact ? [providerPath, '--compact'] : [providerPath]));
+    set(server, 'args', tomlArray(compact ? [providerPath, '--compact'] : [providerPath]));
     set(server, 'enabled', 'true');
   } else {
     // Only switch off our provider. Leave any independently configured provider selected.
-    const { getStaticTOMLValue } = require('toml-eslint-parser');
-    const selected = getStaticTOMLValue(parseTOML(updated)).tui?.status_line_provider;
+    const selected = current.tui?.status_line_provider;
     if (selected?.server === SERVER) set(['tui'], 'status_line_provider', '"default"');
   }
   parseTOML(updated);

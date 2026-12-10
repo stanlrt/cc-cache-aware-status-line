@@ -44,6 +44,7 @@ function main() {
       full: { type: 'boolean' },
       stack: { type: 'boolean' },
       'dry-run': { type: 'boolean' },
+      'preserve-layout': { type: 'boolean' },
       config: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -63,18 +64,22 @@ function main() {
   const dir = path.dirname(config);
   const renderer = path.join(dir, 'simple-agy-status-line.cjs');
   if (config === renderer) throw new Error('The config path must differ from the renderer path.');
-  const args = [process.execPath, renderer];
-  if (values.compact) args.push('--compact');
-  if (values.full) args.push('--full');
-  const statusLine = { type: 'command', command: commandFor(args), enabled: true };
-  if (values.stack) statusLine.stack_with_default = true;
-
   const original = read(config);
   const settings = original === null ? {} : JSON.parse(original.replace(/^\uFEFF/, ''));
   if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
     throw new Error('Expected a JSON settings object in ' + config);
   }
   const previous = settings.statusLine;
+  const args = [process.execPath, renderer];
+  if (values.compact) args.push('--compact');
+  if (values.full) args.push('--full');
+  if (values['preserve-layout'] && !values.compact && !values.full &&
+      typeof previous?.command === 'string' && previous.command.includes('simple-agy-status-line.cjs')) {
+    const layout = previous.command.match(/["' ](--compact|--full)(?=["' ]|$)/)?.[1];
+    if (layout) args.push(layout);
+  }
+  const statusLine = { type: 'command', command: commandFor(args), enabled: true };
+  if (values.stack) statusLine.stack_with_default = true;
   const updated = {
     ...(previous && typeof previous === 'object' && !Array.isArray(previous) ? previous : {}),
     ...statusLine,
