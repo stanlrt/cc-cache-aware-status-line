@@ -1,0 +1,33 @@
+{
+  "name": "simple-codex-status-line",
+  "version": "0.1.0",
+  "description": "Cache-aware Codex TUI footer with context, Git, cost, and rate limits.",
+  "bin": {
+    "simple-codex-status-line": "statusline-install.js"
+  },
+  "files": [
+    "statusline-install.js",
+    "README.md",
+    "LICENSE",
+    "statusline-provider.cjs"
+  ],
+  "keywords": [
+    "codex",
+    "statusline",
+    "status-line",
+    "cli"
+  ],
+  "author": "stanlrt",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.17"
+  },
+  "dependencies": {
+    "toml-eslint-parser": "0.10.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stanlrt/simple-codex-status-line.git"
+  },
+  "homepage": "https://github.com/stanlrt/simple-codex-status-line"
+}
