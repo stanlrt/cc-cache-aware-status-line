@@ -46,3 +46,7 @@ node statusline-install.js --print
 ```
 
 Restart Codex after making changes.
+
+## Caveman badge
+
+The footer shows 🗿, 🗿🗿, or 🗿🗿🗿 for lite, full, or ultra. It reads `.caveman-active` beside the installed renderer first, then the shared Claude marker at `~/.claude/.caveman-active` (or under `CLAUDE_CONFIG_DIR`). Use a local marker containing `off` to hide the badge for Codex. The badge reflects the marker and does not change agent behavior.

@@ -1,6 +1,7 @@
 'use strict';
 
 const { execFile } = require('child_process');
+const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const readline = require('readline');
@@ -11,6 +12,26 @@ const STATE_KEY = 'com.openai/codex-statusline-state';
 const PROTOCOL = '2025-06-18';
 const compact = process.argv.includes('--compact');
 let gitCache;
+
+function cavemanBadge() {
+  const claudeDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+  const directories = [__dirname, claudeDir];
+  for (const dir of directories) {
+    let mode;
+    try {
+      mode = fs.readFileSync(path.join(dir, '.caveman-active'), 'utf8').trim().toLowerCase();
+    } catch (error) {
+      if (error.code === 'ENOENT') continue;
+      return '';
+    }
+    const level = mode.replace(/^(?:caveman|wenyan)-/, '');
+    if (level === 'lite') return '🗿';
+    if (level === 'full' || level === 'caveman' || level === 'wenyan') return '🗿🗿';
+    if (level === 'ultra') return '🗿🗿🗿';
+    return '';
+  }
+  return '';
+}
 
 function gitStatus(cwd) {
   if (typeof cwd !== 'string' || !path.isAbsolute(cwd)) return Promise.resolve(null);
@@ -90,6 +111,8 @@ async function render(state) {
     children: [safeText(value)],
   });
 
+  const badge = cavemanBadge();
+  if (badge) add(badge, 'status-metadata');
   add([model.display_name || model.id || 'Codex', model.reasoning_level].filter(Boolean).join(' '), 'status-model');
 
   if (Number.isFinite(context.used_percentage)) {
