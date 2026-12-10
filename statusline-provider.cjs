@@ -10,7 +10,7 @@ const NAME = 'simple-codex-status-line';
 const URI = 'ui://' + NAME + '/footer';
 const STATE_KEY = 'com.openai/codex-statusline-state';
 const PROTOCOL = '2025-06-18';
-const compact = process.argv.includes('--compact');
+const defaultCompact = process.argv.includes('--compact');
 let gitCache;
 
 function cavemanBadge() {
@@ -31,6 +31,16 @@ function cavemanBadge() {
     return '';
   }
   return '';
+}
+
+function useCompactLayout() {
+  try {
+    const mode = fs.readFileSync(path.join(__dirname, '.statusline-mode'), 'utf8').trim();
+    if (mode === 'compact' || mode === 'full') return mode === 'compact';
+  } catch {
+    // Use the installer preference if the optional override cannot be read.
+  }
+  return defaultCompact;
 }
 
 function gitStatus(cwd) {
@@ -91,12 +101,13 @@ function duration(minutes) {
 }
 
 function limitColor(percent, normal) {
-  if (percent >= 90) return 'red';
-  if (percent >= 75) return 'yellow';
+  if (percent >= 75) return 'red';
+  if (percent >= 50) return 'yellow';
   return normal;
 }
 
 async function render(state) {
+  const compact = useCompactLayout();
   const thread = state?.thread ?? {};
   const model = thread.model ?? {};
   const context = thread.usage?.context ?? {};
@@ -124,7 +135,7 @@ async function render(state) {
 
   if (total?.total_input_tokens > 0 && Number.isFinite(total.cache_read_input_tokens)) {
     const hit = Math.round(100 * total.cache_read_input_tokens / total.total_input_tokens);
-    add((compact ? 'hit ' : 'thread hit ') + hit + '%', 'status-usage');
+    add('thread hit ' + hit + '%', hit >= 50 ? 'green' : hit > 0 ? 'yellow' : 'red');
     if (!compact) {
       if (Number.isFinite(total.other_input_tokens)) add('fresh ' + tokenCount(total.other_input_tokens), 'status-usage');
       if (total.cache_write_input_tokens > 0) add('write ' + tokenCount(total.cache_write_input_tokens), 'status-usage');
@@ -158,7 +169,7 @@ async function render(state) {
     add(name + ' ' + Math.round(window.used_percent) + '%', limitColor(window.used_percent, 'status-limit'));
   }
 
-  if (typeof cwd === 'string' && cwd && (!compact || !git)) {
+  if (typeof cwd === 'string' && cwd) {
     const home = os.homedir();
     const isHomePath = cwd === home || cwd.startsWith(home + path.sep);
     add(isHomePath ? '~' + cwd.slice(home.length) : cwd, 'status-path');

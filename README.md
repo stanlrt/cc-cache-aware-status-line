@@ -32,7 +32,9 @@ Run again with `--rich --compact` for the shorter footer. Add `--title` to confi
 | Rate limits | Consumed percentage for the account windows Codex supplies |
 | Directory | The current workspace path |
 
-Compact mode keeps the model, context percentage, cache hit rate, branch, cost or credits, and rate limits. It shows the workspace path outside Git. The footer wraps on narrow terminals and omits unavailable metrics. Codex supplies cumulative cache totals, so the footer cannot identify individual cache busts the way the Claude footer does.
+Compact mode keeps the model, context percentage, cache hit rate, branch, cost or credits, and rate limits. It keeps the workspace path in Git worktrees. Write `compact` or `full` to `.statusline-mode` beside the installed renderer to override the layout on refresh. The Codex provider gets no terminal width, so it wraps on narrow terminals.
+
+Codex supplies cumulative cache totals. Its provider payload has no per-request cache counts, advisor model, or effective auto-compaction threshold. Rate-limit percentages come from Codex’s account windows.
 
 ## Built-in footer
 
