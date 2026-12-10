@@ -24,11 +24,13 @@ function cavemanBadge() {
       if (error.code === 'ENOENT') continue;
       return '';
     }
-    const level = mode.replace(/^(?:caveman|wenyan)-/, '');
-    if (level === 'lite') return '🗿';
-    if (level === 'full' || level === 'caveman' || level === 'wenyan') return '🗿🗿';
-    if (level === 'ultra') return '🗿🗿🗿';
-    return '';
+    const badges = {
+      lite: '🗿', full: '🗿🗿', caveman: '🗿🗿',
+      ultra: '🗿🗿🗿', ultracave: '🗿🗿🗿',
+      'wenyan-lite': '🗿📜', wenyan: '🗿🗿📜', 'wenyan-full': '🗿🗿📜', megacave: '🗿🗿📜',
+      'wenyan-ultra': '🗿🗿🗿📜',
+    };
+    return Object.prototype.hasOwnProperty.call(badges, mode) ? badges[mode] : '';
   }
   return '';
 }

@@ -40,7 +40,7 @@ test('installs an executable renderer, preserves settings, and makes one backup'
       { input: '{}', encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CLAUDE_CONFIG_DIR: shared } });
     assert.equal(renderBadge(), '🗿🗿 │ Antigravity\n');
     fs.writeFileSync(path.join(temp, '.caveman-active'), 'wenyan-ultra');
-    assert.equal(renderBadge(), '🗿🗿🗿 │ Antigravity\n');
+    assert.equal(renderBadge(), '🗿🗿🗿📜 │ Antigravity\n');
     fs.writeFileSync(path.join(temp, '.caveman-active'), 'off');
     assert.equal(renderBadge(), 'Antigravity\n');
   }

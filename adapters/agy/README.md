@@ -39,4 +39,4 @@ Unavailable fields are omitted. Compact mode hides the context bar, detailed tok
 
 ## Caveman badge
 
-The footer shows 🗿, 🗿🗿, or 🗿🗿🗿 for lite, full, or ultra. It reads `.caveman-active` beside the installed renderer first, then the shared Claude marker at `~/.claude/.caveman-active` (or under `CLAUDE_CONFIG_DIR`). Use a local marker containing `off` to hide the badge for Antigravity. The badge reflects the marker and does not change agent behavior.
+The footer shows 🗿, 🗿🗿, or 🗿🗿🗿 for lite, full, or ultra. It also recognizes Caveman 5.x mode names and adds 📜 for classical Chinese. It reads `.caveman-active` beside the installed renderer first, then the shared Claude marker at `~/.claude/.caveman-active` (or under `CLAUDE_CONFIG_DIR`). Use a local marker containing `off` to hide the badge for Antigravity. The badge reflects the marker and does not change agent behavior.
