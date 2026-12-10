@@ -31,8 +31,18 @@ test('installs an executable renderer, preserves settings, and makes one backup'
   assert.equal(fs.readFileSync(path.join(temp, backups[0]), 'utf8'), original);
   if (process.platform !== 'win32') {
     const rendered = execFileSync('sh', ['-c', settings.statusLine.command],
-      { input: '{"model":{"display_name":"Test"}}', encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+      { input: '{"model":{"display_name":"Test"}}', encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CLAUDE_CONFIG_DIR: temp } });
     assert.equal(rendered, 'Test\n');
+    const shared = path.join(temp, 'claude');
+    fs.mkdirSync(shared);
+    fs.writeFileSync(path.join(shared, '.caveman-active'), 'caveman');
+    const renderBadge = () => execFileSync('sh', ['-c', settings.statusLine.command],
+      { input: '{}', encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CLAUDE_CONFIG_DIR: shared } });
+    assert.equal(renderBadge(), '🗿🗿 │ Antigravity\n');
+    fs.writeFileSync(path.join(temp, '.caveman-active'), 'wenyan-ultra');
+    assert.equal(renderBadge(), '🗿🗿🗿 │ Antigravity\n');
+    fs.writeFileSync(path.join(temp, '.caveman-active'), 'off');
+    assert.equal(renderBadge(), 'Antigravity\n');
   }
   fs.writeFileSync(config, '{');
   const rejected = spawnSync(process.execPath, [path.join(__dirname, 'install.cjs'), ...args]);
@@ -59,7 +69,7 @@ test('formats Antigravity payloads and switches layouts with terminal width', t 
   };
   const render = (width, args = []) => node('statusline.cjs', args, {
     input: JSON.stringify({ ...input, terminal_width: width }),
-    env: { ...process.env, NO_COLOR: '1' },
+    env: { ...process.env, NO_COLOR: '1', CLAUDE_CONFIG_DIR: repo },
   }).trim();
   assert.equal(render(220), 'Gemini (Medium) │ ████████░░ ctx 78% │ hit:87% │ fresh:1.3k │ write:100 │ ' +
     '⎇ test-branch │ +1 │ ~1 │ ?1 │ ≈$0.1234 │ weekly 62% left ↻1h │ ' + repo);

@@ -1,8 +1,29 @@
 'use strict';
 
 const { execFile } = require('node:child_process');
+const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+
+function cavemanBadge() {
+  const claudeDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+  const directories = [__dirname, claudeDir];
+  for (const dir of directories) {
+    let mode;
+    try {
+      mode = fs.readFileSync(path.join(dir, '.caveman-active'), 'utf8').trim().toLowerCase();
+    } catch (error) {
+      if (error.code === 'ENOENT') continue;
+      return '';
+    }
+    const level = mode.replace(/^(?:caveman|wenyan)-/, '');
+    if (level === 'lite') return '🗿';
+    if (level === 'full' || level === 'caveman' || level === 'wenyan') return '🗿🗿';
+    if (level === 'ultra') return '🗿🗿🗿';
+    return '';
+  }
+  return '';
+}
 
 function gitStatus(cwd) {
   if (typeof cwd !== 'string' || !path.isAbsolute(cwd)) return Promise.resolve(null);
@@ -68,9 +89,10 @@ function color(code, text) {
   return '\x1b[' + code + 'm' + text + '\x1b[0m';
 }
 
-function render(state, git, compact) {
+function render(state, git, compact, badge) {
   const items = [];
   const add = (value, code) => items.push({ text: safeText(value), code });
+  if (badge) add(badge);
   const model = state.model?.display_name || state.model?.id || 'Antigravity';
   const effort = state.model?.effort;
   add(effort && !model.toLowerCase().endsWith('(' + effort.toLowerCase() + ')') ? model + ' ' + effort : model, 36);
@@ -139,7 +161,7 @@ function render(state, git, compact) {
 async function main() {
   let state;
   try {
-    state = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
+    state = JSON.parse(fs.readFileSync(0, 'utf8'));
   } catch {
     return;
   }
@@ -147,10 +169,13 @@ async function main() {
   const cwd = state.workspace?.current_dir || state.cwd;
   const git = state.vcs?.type && state.vcs.type !== 'git' ? null : await gitStatus(cwd);
   const width = state.terminal_width || 120;
-  let fields = render(state, git, process.argv.includes('--compact'));
-  const length = fields.reduce((size, field) => size + Array.from(field.text).length, 0) + (fields.length - 1) * 3;
+  const badge = cavemanBadge();
+  let fields = render(state, git, process.argv.includes('--compact'), badge);
+  const extraBadgeColumns = Array.from(badge).length;
+  const length = fields.reduce((size, field) => size + Array.from(field.text).length, extraBadgeColumns) +
+    (fields.length - 1) * 3;
   if (!process.argv.includes('--full') && !process.argv.includes('--compact') && length > width - 2) {
-    fields = render(state, git, true);
+    fields = render(state, git, true, badge);
   }
   console.log(fields.map(field => color(field.code, field.text)).join(' │ '));
 }

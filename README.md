@@ -36,3 +36,7 @@ From a checkout, run `node install.cjs` to install or `npm test` to test. Use `/
 | Directory | Current workspace path |
 
 Unavailable fields are omitted. Compact mode hides the context bar, detailed token and Git counts, quota countdowns, and the directory when a Git branch is shown. The renderer uses the JSON Antigravity sends over stdin. [Antigravity status-line documentation](https://antigravity.google/docs/cli/statusline/)
+
+## Caveman badge
+
+The footer shows 🗿, 🗿🗿, or 🗿🗿🗿 for lite, full, or ultra. It reads `.caveman-active` beside the installed renderer first, then the shared Claude marker at `~/.claude/.caveman-active` (or under `CLAUDE_CONFIG_DIR`). Use a local marker containing `off` to hide the badge for Antigravity. The badge reflects the marker and does not change agent behavior.
