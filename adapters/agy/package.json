@@ -1,0 +1,22 @@
+{
+  "name": "simple-agy-status-line",
+  "version": "0.1.0",
+  "description": "Cache-aware status line for Google Antigravity CLI",
+  "bin": {
+    "simple-agy-status-line": "install.cjs"
+  },
+  "files": ["install.cjs", "statusline.cjs"],
+  "keywords": ["antigravity", "agy", "statusline", "cli"],
+  "author": "stanlrt",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stanlrt/simple-agy-status-line.git"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
