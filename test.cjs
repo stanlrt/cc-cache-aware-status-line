@@ -67,14 +67,25 @@ test('formats Antigravity payloads and switches layouts with terminal width', t 
     cost: { total_usd: 0.1234, estimated: true },
     quota: { 'gemini-weekly': { remaining_fraction: 0.62, reset_in_seconds: 3600 } },
   };
-  const render = (width, args = []) => node('statusline.cjs', args, {
-    input: JSON.stringify({ ...input, terminal_width: width }),
-    env: { ...process.env, NO_COLOR: '1', CLAUDE_CONFIG_DIR: repo },
+  const render = (width, args = [], overrides = {}, env = {}) => node('statusline.cjs', args, {
+    input: JSON.stringify({ ...input, terminal_width: width, ...overrides }),
+    env: { ...process.env, NO_COLOR: '1', CLAUDE_CONFIG_DIR: repo, AGY_CLI_AUTO_COMPACT_OVERRIDE: '', ...env },
   }).trim();
   assert.equal(render(220), 'Gemini (Medium) │ ████████░░ ctx 78% │ hit:87% │ fresh:1.3k │ write:100 │ ' +
     '⎇ test-branch │ +1 │ ~1 │ ?1 │ ≈$0.1234 │ weekly 62% left ↻1h │ ' + repo);
-  assert.equal(render(80), 'Gemini (Medium) │ ctx 78% │ hit:87% │ ⎇ test-branch │ ≈$0.1234 │ weekly 62% left');
+  assert.equal(render(80), 'Gemini (Medium) │ ctx 78% │ h87% │ ⎇ test-branch │ ≈$0.1234 │ weekly 62% left │ ' + repo);
   assert.equal(render(80, ['--full']), render(220));
   assert.equal(render(220, ['--compact']), render(80));
+  const miss = { context_window: { ...input.context_window,
+    current_usage: { cache_read_input_tokens: 0, input_tokens: 201 } } };
+  assert.match(render(220, [], miss), /BUST │ hit:0%/);
+  assert.match(render(80, [], miss), /BUST │ ⎇/);
+  miss.context_window.current_usage.input_tokens = 200;
+  assert.doesNotMatch(render(220, [], miss), /BUST/);
+  delete miss.context_window.current_usage.cache_read_input_tokens;
+  assert.doesNotMatch(render(220, [], miss), /BUST/);
+  for (const setting of ['80%', '80K', '0.08M', '80000']) {
+    assert.match(render(220, ['--full'], {}, { AGY_CLI_AUTO_COMPACT_OVERRIDE: setting }), /ctx 78% \(auto 80%\)/);
+  }
   assert.equal(node('statusline.cjs', [], { input: '{' }), '');
 });

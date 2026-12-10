@@ -76,6 +76,30 @@ function percent(value) {
   return Math.round(Math.max(0, Math.min(100, value)));
 }
 
+function configuredCompactionPercent(windowSize) {
+  const value = process.env.AGY_CLI_AUTO_COMPACT_OVERRIDE?.trim();
+  if (!value) return null;
+  const match = /^(\d+(?:\.\d+)?)([%km])?$/i.exec(value);
+  if (!match) return null;
+  const amount = Number(match[1]);
+  const unit = match[2]?.toLowerCase();
+  const tokens = amount * (unit === 'k' ? 1000 : unit === 'm' ? 1e6 : 1);
+  const fraction = unit === '%' ? amount : 100 * tokens / windowSize;
+  return Number.isFinite(fraction) && fraction > 0 && fraction <= 100 ? fraction : null;
+}
+
+function layoutPreference() {
+  try {
+    const mode = fs.readFileSync(path.join(__dirname, '.statusline-mode'), 'utf8').trim();
+    if (mode === 'compact' || mode === 'full') return mode;
+  } catch {
+    // Use flags or the terminal width if the optional override cannot be read.
+  }
+  if (process.argv.includes('--compact')) return 'compact';
+  if (process.argv.includes('--full')) return 'full';
+  return 'auto';
+}
+
 function resetTime(seconds) {
   if (!Number.isFinite(seconds)) return '';
   const minutes = Math.ceil(Math.max(0, seconds) / 60);
@@ -104,7 +128,11 @@ function render(state, git, compact, badge) {
     const used = percent(contextPercent);
     const blocks = Math.round(used / 10);
     const bar = '█'.repeat(blocks) + '░'.repeat(10 - blocks);
-    add((compact ? 'ctx ' : bar + ' ctx ') + used + '%', used >= 90 ? 31 : used >= 75 ? 33 : 37);
+    const threshold = configuredCompactionPercent(context.context_window_size);
+    const thresholdLabel = threshold === null ? '' : ' (auto ' + percent(threshold) + '%)';
+    const warning = used >= 75 || (threshold !== null && contextPercent >= threshold);
+    add((compact ? 'ctx ' : bar + ' ctx ') + used + '%' + thresholdLabel,
+      warning ? 31 : used >= 50 ? 33 : 37);
   }
 
   const usage = context?.current_usage;
@@ -112,9 +140,11 @@ function render(state, git, compact, badge) {
     const reads = usage.cache_read_input_tokens;
     const fresh = usage.input_tokens;
     const writes = usage.cache_creation_input_tokens;
-    if (Number.isFinite(fresh) && reads + fresh > 0) {
+    const bust = reads === 0 && (fresh ?? 0) + (writes ?? 0) > 200;
+    if (bust) add('BUST', 31);
+    if ((!compact || !bust) && Number.isFinite(fresh) && reads + fresh > 0) {
       const hit = percent(100 * reads / (reads + fresh));
-      add('hit:' + hit + '%', hit >= 50 ? 32 : hit > 0 ? 33 : 31);
+      add((compact ? 'h' : 'hit:') + hit + '%', hit >= 50 ? 32 : hit > 0 ? 33 : 31);
     }
     if (!compact && Number.isFinite(fresh)) add('fresh:' + tokenCount(fresh), 90);
     if (!compact && writes > 0) add('write:' + tokenCount(writes), 90);
@@ -151,7 +181,7 @@ function render(state, git, compact, badge) {
   }
 
   const cwd = state.workspace?.current_dir || state.cwd;
-  if (typeof cwd === 'string' && (!compact || !git)) {
+  if (typeof cwd === 'string' && cwd) {
     const home = os.homedir();
     add(cwd === home || cwd.startsWith(home + path.sep) ? '~' + cwd.slice(home.length) : cwd, 34);
   }
@@ -170,11 +200,12 @@ async function main() {
   const git = state.vcs?.type && state.vcs.type !== 'git' ? null : await gitStatus(cwd);
   const width = state.terminal_width || 120;
   const badge = cavemanBadge();
-  let fields = render(state, git, process.argv.includes('--compact'), badge);
+  const layout = layoutPreference();
+  let fields = render(state, git, layout === 'compact', badge);
   const extraBadgeColumns = Array.from(badge).length;
   const length = fields.reduce((size, field) => size + Array.from(field.text).length, extraBadgeColumns) +
     (fields.length - 1) * 3;
-  if (!process.argv.includes('--full') && !process.argv.includes('--compact') && length > width - 2) {
+  if (layout === 'auto' && length > width - 2) {
     fields = render(state, git, true, badge);
   }
   console.log(fields.map(field => color(field.code, field.text)).join(' │ '));

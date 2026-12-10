@@ -17,7 +17,7 @@ npx --yes --package git+https://github.com/stanlrt/simple-agy-status-line.git si
 Restart `agy`. The installer copies a local renderer beside `~/.gemini/antigravity-cli/settings.json`, configures `statusLine.command`, and backs up the old settings when they change. Running the installer again applies updates or changes the layout.
 
 - `--compact` always shows the compact layout. By default, the footer switches to compact when the full line exceeds the reported terminal width.
-- `--full` keeps the full layout at narrow widths.
+- `--full` keeps the full layout at narrow widths. Write `compact` or `full` to `.statusline-mode` beside the installed renderer to override the layout on refresh.
 - `--stack` shows the custom line below Antigravity’s built-in line.
 - `--dry-run` prints the planned `statusLine` entry without writing it.
 - `--config <path>` points the installer at another settings file.
@@ -28,14 +28,14 @@ From a checkout, run `node install.cjs` to install or `npm test` to test. Use `/
 
 | Field | Meaning |
 | --- | --- |
-| Context | Context-window percentage reported by the CLI |
-| Cache | Last reported request’s cache-read share and fresh and cache-write token counts |
+| Context | Context-window percentage reported by the CLI, plus the configured auto-compaction threshold when `AGY_CLI_AUTO_COMPACT_OVERRIDE` is set |
+| Cache | Last reported request’s cache-read share and fresh and cache-write token counts. `BUST` signals zero cache reads and more than 200 fresh or cache-write tokens combined. |
 | Git | Current branch, staged (`+`), modified (`~`), untracked (`?`), and conflicted (`!`) files, and differences from local upstream refs (`↑`/`↓`) |
 | Cost | Session cost reported by Antigravity, with `≈` when marked estimated |
 | Quota | Remaining allowance and reset countdown from Antigravity’s quota buckets |
 | Directory | Current workspace path |
 
-Unavailable fields are omitted. Compact mode hides the context bar, detailed token and Git counts, quota countdowns, and the directory when a Git branch is shown. The renderer uses the JSON Antigravity sends over stdin. [Antigravity status-line documentation](https://antigravity.google/docs/cli/statusline/)
+Unavailable fields are omitted. Compact mode hides the context bar, detailed token and Git counts, and quota countdowns. The working directory stays visible. Antigravity’s payload supplies quota buckets and has no advisor-model field. Its default auto-compaction threshold is visible in Antigravity’s `/context`. [Antigravity status-line documentation](https://antigravity.google/docs/cli/statusline/)
 
 ## Caveman badge
 
